@@ -65,6 +65,11 @@ jobs:
             echo "No new updates."
           else
             git commit -m "chore(data): daily live sync $(date +'%Y-%m-%d')"
-            git pull --rebase origin main
-            git push origin main
+            pushed=0
+            for i in 1 2 3 4 5; do
+              if git pull --rebase origin main && git push origin main; then pushed=1; break; fi
+              echo "push attempt $i failed; retrying in $((i * 5))s"
+              sleep $((i * 5))
+            done
+            [ "$pushed" = "1" ]
           fi
