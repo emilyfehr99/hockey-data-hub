@@ -67,5 +67,14 @@ jobs:
             echo "No new data changes to commit."
           else
             git commit -m "data: backfill parquet partitions ${{ inputs.start_season }} to ${{ inputs.end_season }}"
-            git push
+            # Retry pull+push to survive concurrent-run races (non-fast-forward)
+            for i in 1 2 3 4 5; do
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+              git pull --rebase --autostash origin main || true
+              sleep $((i * 2))
+            done
+            echo "::error::Could not push backfill data after 5 attempts"
+            exit 1
           fi
